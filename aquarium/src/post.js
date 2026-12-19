@@ -8,7 +8,8 @@ const fsScene = new THREE.Scene(); fsScene.add(quad); const fsCam = new THREE.Ca
 const fsMat = (frag, uniforms, o = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: FS_VERT, fragmentShader: frag, depthTest: false, depthWrite: false, ...o });
 const rtOpts = (extra = {}) => ({ type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...extra });
 
-const LIN = /* glsl */`uniform sampler2D tDepth; uniform vec2 uNF; float linZ(float d){ return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(2.*d-1.)*(uNF.y-uNF.x)); }`;
+const SAFE = /* glsl */`vec3 SAFE(vec3 c){ return (any(isnan(c))||any(isinf(c)))?vec3(0.):clamp(c,0.,400.); }`;
+const LIN = SAFE + /* glsl */`uniform sampler2D tDepth; uniform vec2 uNF; float linZ(float d){ return 2.*uNF.x*uNF.y/(uNF.y+uNF.x-(2.*d-1.)*(uNF.y-uNF.x)); }`;
 
 export class Post {
   constructor(renderer) {
@@ -34,11 +35,11 @@ export class Post {
         acc+=uLampCol*att*sh*mix(vec3(1.),caus,.9*uCausI)*ph*Tv*ds*.0042;
        }
        gl_FragColor=vec4(acc,1.); }` });
-    this.matComp = fsMat(`varying vec2 vUv; uniform sampler2D tA; uniform sampler2D tV; void main(){ gl_FragColor=vec4(texture2D(tA,vUv).rgb+texture2D(tV,vUv).rgb,1.); }`, { tA: { value: null }, tV: { value: null } });
+    this.matComp = fsMat(SAFE + `varying vec2 vUv; uniform sampler2D tA; uniform sampler2D tV; void main(){ gl_FragColor=vec4(SAFE(texture2D(tA,vUv).rgb)+SAFE(texture2D(tV,vUv).rgb),1.); }`, { tA: { value: null }, tV: { value: null } });
     this.uDof = { tC: { value: null }, tDepth: { value: null }, uNF: this.uVol.uNF, uFocus: { value: 170 }, uAp: { value: 1 }, uTaps: { value: 20 }, uRes: { value: new THREE.Vector2() } };
     this.matDof = fsMat(LIN + `varying vec2 vUv; uniform sampler2D tC; uniform float uFocus,uAp; uniform int uTaps; uniform vec2 uRes;
       float coc(float z){ return clamp(uAp*abs(z-uFocus)/z*uRes.y*.012,0.,uRes.y*.022); }
-      void main(){ vec4 c=texture2D(tC,vUv); float zc=linZ(texture2D(tDepth,vUv).r); float cc=coc(zc);
+      void main(){ vec4 c=vec4(SAFE(texture2D(tC,vUv).rgb),1.); float zc=linZ(texture2D(tDepth,vUv).r); float cc=coc(zc);
        vec3 acc=c.rgb; float ws=1.; float mr=uRes.y*.022;
        if(uTaps>0){
         for(int i=0;i<40;i++){ if(i>=uTaps)break; float fi=(float(i)+.5)/float(uTaps); float r=sqrt(fi); float an=float(i)*2.39996;
@@ -46,23 +47,23 @@ export class Post {
          // radius depends on max of centre coc and sample coc: use sample coc test
          vec2 uv2=vUv+off*mr/uRes; float zs=linZ(texture2D(tDepth,uv2).r); float cs=coc(zs); float dist=r*mr;
          float w=smoothstep(dist-1.,dist+1.,max(cs,0.))* (zs<zc? 1.: smoothstep(0.,2.,cc));
-         vec3 sc=texture2D(tC,uv2).rgb; w*=1.+dot(sc,vec3(.3,.59,.11))*.12; acc+=sc*w; ws+=w; }
+         vec3 sc=SAFE(texture2D(tC,uv2).rgb); w*=1.+dot(sc,vec3(.3,.59,.11))*.12; acc+=sc*w; ws+=w; }
        }
        gl_FragColor=vec4(acc/ws,1.); }`, this.uDof);
     this.uBlur = { tS: { value: null }, uTexel: { value: new THREE.Vector2() }, uPre: { value: 0 } };
-    this.matDown = fsMat(`varying vec2 vUv; uniform sampler2D tS; uniform vec2 uTexel; uniform float uPre;
+    this.matDown = fsMat(SAFE + `varying vec2 vUv; uniform sampler2D tS; uniform vec2 uTexel; uniform float uPre;
       vec3 pre(vec3 c){ float l=dot(c,vec3(.3,.59,.11)); return c*(.12+smoothstep(.8,3.5,l)*1.3)*min(1.,40./(l+1.)); }
       void main(){ vec2 t=uTexel; vec3 s=vec3(0.);
        s+=texture2D(tS,vUv+t*vec2(-1.,-1.)).rgb; s+=texture2D(tS,vUv+t*vec2(1.,-1.)).rgb; s+=texture2D(tS,vUv+t*vec2(-1.,1.)).rgb; s+=texture2D(tS,vUv+t*vec2(1.,1.)).rgb; s*=.25;
-       if(uPre>.5) s=pre(s); gl_FragColor=vec4(s,1.); }`, this.uBlur);
+       s=SAFE(s); if(uPre>.5) s=pre(s); gl_FragColor=vec4(s,1.); }`, this.uBlur);
     this.matUp = fsMat(`varying vec2 vUv; uniform sampler2D tS; uniform vec2 uTexel;
       void main(){ vec2 t=uTexel; vec3 s=texture2D(tS,vUv).rgb*4.; s+=texture2D(tS,vUv+vec2(t.x,0.)).rgb*2.; s+=texture2D(tS,vUv-vec2(t.x,0.)).rgb*2.; s+=texture2D(tS,vUv+vec2(0.,t.y)).rgb*2.; s+=texture2D(tS,vUv-vec2(0.,t.y)).rgb*2.;
        s+=texture2D(tS,vUv+t).rgb+texture2D(tS,vUv-t).rgb+texture2D(tS,vUv+vec2(t.x,-t.y)).rgb+texture2D(tS,vUv+vec2(-t.x,t.y)).rgb; gl_FragColor=vec4(s/16.*.9,1.); }`, this.uBlur, { blending: THREE.AdditiveBlending });
     this.uFin = { tC: { value: null }, tB: { value: null }, uBloom: { value: .5 }, uExp: { value: 1 }, uTime: U.uTime, uRes: { value: new THREE.Vector2() }, uGrain: { value: .02 }, uFade: { value: 1 } };
-    this.matFin = fsMat(`varying vec2 vUv; uniform sampler2D tC; uniform sampler2D tB; uniform float uBloom,uExp,uTime,uGrain,uFade; uniform vec2 uRes;
+    this.matFin = fsMat(SAFE + `varying vec2 vUv; uniform sampler2D tC; uniform sampler2D tB; uniform float uBloom,uExp,uTime,uGrain,uFade; uniform vec2 uRes;
       vec3 aces(vec3 x){ x*=.6; return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
       float h(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
-      void main(){ vec3 c=texture2D(tC,vUv).rgb; vec3 b=texture2D(tB,vUv).rgb; c+=b*uBloom; c*=uExp;
+      void main(){ vec3 c=SAFE(texture2D(tC,vUv).rgb); vec3 b=SAFE(texture2D(tB,vUv).rgb); c+=b*uBloom; c*=uExp;
        vec2 q=vUv-.5; float vig=1.-dot(q,q*vec2(1.,1.2))*1.15; c*=clamp(vig,0.,1.); c*=mix(1.,smoothstep(.9,.25,length(q)),.25);
        c=aces(c); c=pow(c,vec3(1./2.2));
        float g=h(gl_FragCoord.xy+fract(uTime)*91.)+h(gl_FragCoord.xy*1.7+fract(uTime*1.3)*57.)-1.; c+=g*uGrain;

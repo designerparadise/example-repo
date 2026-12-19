@@ -21,7 +21,7 @@ vec2 worley(vec2 p){vec2 i=floor(p),f=fract(p);float d1=9.,d2=9.;
   if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return vec2(d1,d2);}
 #ifdef FRAG
 vec3 perturbN(vec3 N,vec3 p,float h,float s){vec3 dpx=dFdx(p),dpy=dFdy(p);float dhx=dFdx(h),dhy=dFdy(h);
- vec3 r1=cross(dpy,N),r2=cross(N,dpx);float det=dot(dpx,r1);vec3 g=sign(det)*(dhx*r1+dhy*r2);return normalize(abs(det)*N-s*g);}
+ vec3 r1=cross(dpy,N),r2=cross(N,dpx);float det=dot(dpx,r1);vec3 g=sign(det)*(dhx*r1+dhy*r2);vec3 r=abs(det)*N-s*g; return dot(r,r)>1e-24?normalize(r):N;}
 #endif
 // ---- lamp (line light) ----
 vec3 lampQ(vec3 p){return vec3(p.x*.6,72.,0.);}

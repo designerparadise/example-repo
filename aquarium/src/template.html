@@ -1,3 +1,22 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Аквариум</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head>
-<body><canvas id="c"></canvas><script>/*__BUNDLE__*/</script></body></html>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#cfe;-webkit-user-select:none;user-select:none}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#load{position:fixed;inset:0;background:#02080a;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity .9s}
+#load h1{font-weight:300;letter-spacing:.3em;font-size:28px;margin:0 0 26px;color:#9fe3d6}
+#barw{width:min(360px,70vw);height:3px;background:#12302e;border-radius:3px;overflow:hidden}#bar{height:100%;width:0;background:linear-gradient(90deg,#3fb7a3,#a7f0e0);transition:width .3s}
+#loadtxt{margin-top:14px;font-size:13px;color:#6fa;opacity:.7}
+.err{max-width:520px;text-align:center;padding:20px;line-height:1.5}.err h2{color:#f99;font-weight:400}
+#ui{position:fixed;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;transition:opacity .8s;z-index:5;pointer-events:none}
+#ui.hide{opacity:0}#ui>*{pointer-events:auto}
+#panel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;border-radius:14px;background:rgba(6,20,22,.55);backdrop-filter:blur(8px);border:1px solid rgba(120,220,200,.15)}
+button{font:inherit;font-size:13px;color:#d6f5ee;background:rgba(40,90,85,.35);border:1px solid rgba(130,230,210,.25);border-radius:9px;padding:7px 12px;cursor:pointer;transition:background .2s}
+button:hover{background:rgba(70,150,140,.5)}button.on{background:rgba(70,170,150,.55);border-color:rgba(170,255,230,.6)}
+#hint{font-size:12px;opacity:.55;text-shadow:0 1px 3px #000;text-align:center}
+</style></head>
+<body><canvas id="c"></canvas>
+<div id="load"><h1>АКВАРИУМ</h1><div id="barw"><div id="bar"></div></div><div id="loadtxt">Загрузка…</div></div>
+<div id="ui"><div id="panel">
+<button id="bFeed">Кормить</button><button id="bLight">Свет: День</button><button id="bBub" class="on">Пузырьки: вкл</button><button id="bCine">Кино: выкл</button><button id="bQual">Качество: Авто</button><button id="bSnd">Звук: выкл</button><button id="bFull">Во весь экран</button></div>
+<div id="hint">Клик по воде — корм · Двойной клик — стук по стеклу · Колесо — масштаб · Правая кнопка / Shift — сдвиг</div></div>
+<script>/*__BUNDLE__*/</script></body></html>
