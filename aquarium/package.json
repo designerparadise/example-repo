@@ -1,0 +1,25 @@
+{
+  "name": "aq",
+  "version": "1.0.0",
+  "description": "Фотореалистичный 3D-аквариум в браузере (WebGL2). Работа в процессе.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/designerparadise/aquarium.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/designerparadise/aquarium/issues"
+  },
+  "homepage": "https://github.com/designerparadise/aquarium#readme",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0",
+    "three": "^0.170.0"
+  }
+}
